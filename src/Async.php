@@ -48,9 +48,12 @@ class Async extends ClientParent
 
             // Close the handles
 
+            /*
+             * Depreciated as of PHP 8.5
             foreach ($this->handles as $handle) {
                 curl_close($handle);
             }
+            */
 
             $this->handles = [];
 

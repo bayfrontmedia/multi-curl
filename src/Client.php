@@ -7,7 +7,7 @@ use Bayfront\MimeTypes\MimeType;
 class Client extends ClientParent
 {
 
-    private const DEFAULT_HANDLE = 'default';
+    private const string DEFAULT_HANDLE = 'default';
 
     /**
      * Constructor
@@ -94,7 +94,8 @@ class Client extends ClientParent
 
             // Close the handles
 
-            curl_close($this->handles[self::DEFAULT_HANDLE]);
+            // Depreciated as of PHP 8.5
+            //curl_close($this->handles[self::DEFAULT_HANDLE]);
 
             $this->handles = [];
 
