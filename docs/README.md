@@ -230,6 +230,8 @@ Execute the given cURL session.
 
 The response methods will only return results after the `execute()` method has been called.
 
+A `Bayfront\MultiCurl\Exceptions\ClientException` exception will be thrown if the cURL multi handle returns an error.
+
 **Parameters:**
 
 - None
@@ -237,6 +239,10 @@ The response methods will only return results after the `execute()` method has b
 **Returns:**
 
 - (self)
+
+**Throws:**
+
+- `Bayfront\MultiCurl\Exceptions\ClientException`
 
 **Example:**
 
@@ -270,7 +276,10 @@ A `Bayfront\MultiCurl\Exceptions\ClientException` exception will be thrown if th
 
 **Description:**
 
-Resets all request settings.
+Resets all request settings to their defaults.
+
+Request settings (options and headers) only apply to the next request,
+and are reset automatically after each request is executed.
 
 **Parameters:**
 
@@ -372,10 +381,11 @@ Sets token authorization header using a given token.
 
 Initiates file download in the browser.
 
+The file is streamed to the output as it is received, so it is never held in memory in its entirety.
+
 **Parameters:**
 
 - `$url` (string)
-- `$memory_limit = 128` (int): Memory limit (in MB)
 
 **Returns:**
 

@@ -4,6 +4,7 @@ namespace Bayfront\MultiCurl;
 
 use Bayfront\ArrayHelpers\Arr;
 use Bayfront\MultiCurl\Exceptions\ClientException;
+use JsonException;
 
 class ClientParent
 {
@@ -228,10 +229,12 @@ class ClientParent
         $this->setOptions([
             CURLOPT_HEADER => true, // Return headers
             CURLOPT_RETURNTRANSFER => true, // Return as string
-            CURLOPT_CONNECTTIMEOUT => 60, // Connect timeout
+            CURLOPT_CONNECTTIMEOUT => 10, // Connect timeout
             CURLOPT_TIMEOUT => 60, // Execute timeout
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS => 5,
+            CURLOPT_PROTOCOLS_STR => 'http,https', // Allowed protocols
+            CURLOPT_REDIR_PROTOCOLS_STR => 'http,https', // Allowed protocols when following redirects
             CURLOPT_USERAGENT => 'multi-curl/' . self::MULTI_CURL_VERSION . ' +https://github.com/bayfrontmedia/multi-curl'
         ]);
 
@@ -319,6 +322,7 @@ class ClientParent
      * @param array $data
      * @param bool $json_encode
      * @return self
+     * @throws ClientException
      */
     private function createRequest(string $request_method, string $url, array $data, bool $json_encode): self
     {
@@ -337,7 +341,11 @@ class ClientParent
 
                 }
 
-                $data = json_encode($data);
+                try {
+                    $data = json_encode($data, JSON_THROW_ON_ERROR);
+                } catch (JsonException $e) {
+                    throw new ClientException('Unable to create request: ' . $e->getMessage(), 0, $e);
+                }
 
             }
 
@@ -369,9 +377,14 @@ class ClientParent
 
             case self::METHOD_HEAD:
 
+                /*
+                 * CURLOPT_NOBODY must be used for HEAD requests.
+                 * Using CURLOPT_CUSTOMREQUEST causes cURL to wait for a body which is never sent.
+                 */
+
                 $this->setOptions([
                     CURLOPT_URL => $url,
-                    CURLOPT_CUSTOMREQUEST => self::METHOD_HEAD
+                    CURLOPT_NOBODY => true
                 ]);
 
                 break;
@@ -472,6 +485,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function connect(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -486,6 +500,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function delete(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -500,6 +515,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function head(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -514,6 +530,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function options(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -528,6 +545,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function patch(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -542,6 +560,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function post(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -556,6 +575,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function put(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -570,6 +590,7 @@ class ClientParent
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
      * @return self
+     * @throws ClientException
      */
     public function trace(string $url, array $data = [], bool $json_encode = false): self
     {

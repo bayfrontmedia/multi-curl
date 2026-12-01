@@ -10,7 +10,7 @@ use Bayfront\MultiCurl\Exceptions\ApiException;
 trait InteractsWithApi
 {
 
-    private static string $base_url = '';
+    private string $base_url = '';
 
     /**
      * Set base URL.
@@ -20,7 +20,7 @@ trait InteractsWithApi
      */
     public function setBaseUrl(string $base_url): static
     {
-        self::$base_url = $base_url;
+        $this->base_url = $base_url;
         return $this;
     }
 
@@ -31,10 +31,10 @@ trait InteractsWithApi
      */
     public function getBaseUrl(): string
     {
-        return self::$base_url;
+        return $this->base_url;
     }
 
-    private static array $authentication_headers = [];
+    private array $authentication_headers = [];
 
     /**
      * Set authentication headers.
@@ -44,7 +44,7 @@ trait InteractsWithApi
      */
     public function setAuthenticationHeaders(array $headers): static
     {
-        self::$authentication_headers = array_merge(self::$authentication_headers, $headers);
+        $this->authentication_headers = array_merge($this->authentication_headers, $headers);
         return $this;
     }
 
@@ -55,7 +55,26 @@ trait InteractsWithApi
      */
     public function getAuthenticationHeaders(): array
     {
-        return self::$authentication_headers;
+        return $this->authentication_headers;
+    }
+
+    /**
+     * Remove authentication headers.
+     *
+     * @param array $header_keys (Array of keys to remove. If empty, all authentication headers are removed.)
+     * @return $this
+     */
+    public function forgetAuthenticationHeaders(array $header_keys = []): static
+    {
+
+        if (empty($header_keys)) {
+            $this->authentication_headers = [];
+        } else {
+            Arr::forget($this->authentication_headers, $header_keys);
+        }
+
+        return $this;
+
     }
 
     public const string METHOD_CONNECT = 'CONNECT';
@@ -68,7 +87,7 @@ trait InteractsWithApi
     public const string  METHOD_PUT = 'PUT';
     public const string  METHOD_TRACE = 'TRACE';
 
-    private static array $headers = [];
+    private array $headers = [];
 
     /**
      * Set headers for every request.
@@ -79,7 +98,7 @@ trait InteractsWithApi
      */
     public function setHeaders(string $method, array $headers): static
     {
-        self::$headers[$method] = array_merge(Arr::get(self::$headers, $method, []), $headers);
+        $this->headers[$method] = array_merge(Arr::get($this->headers, $method, []), $headers);
         return $this;
     }
 
@@ -92,7 +111,10 @@ trait InteractsWithApi
      */
     public function forgetHeaders(string $method, array $header_keys): static
     {
-        Arr::forget(self::$headers[$method], $header_keys);
+        if (isset($this->headers[$method])) {
+            Arr::forget($this->headers[$method], $header_keys);
+        }
+
         return $this;
     }
 
@@ -104,7 +126,7 @@ trait InteractsWithApi
      */
     public function getHeaders(string $method): array
     {
-        return Arr::get(self::$headers, $method, []);
+        return Arr::get($this->headers, $method, []);
     }
 
     private ?Async $async = null;
@@ -119,6 +141,24 @@ trait InteractsWithApi
      */
     public function addRequest(ApiRequest $apiRequest): static
     {
+
+        if (in_array($apiRequest->getId(), $this->request_ids, true)) {
+            throw new ApiException('Unable to add request (' . $apiRequest->getId() . '): Duplicate request ID');
+        }
+
+        if (!in_array($apiRequest->getMethod(), [
+            self::METHOD_CONNECT,
+            self::METHOD_DELETE,
+            self::METHOD_GET,
+            self::METHOD_HEAD,
+            self::METHOD_OPTIONS,
+            self::METHOD_PATCH,
+            self::METHOD_POST,
+            self::METHOD_PUT,
+            self::METHOD_TRACE
+        ], true)) {
+            throw new ApiException('Unable to add request (' . $apiRequest->getId() . '): Invalid request method (' . $apiRequest->getMethod() . ')');
+        }
 
         if ($this->async === null) {
             $this->responses = []; // Reset
@@ -143,26 +183,30 @@ trait InteractsWithApi
 
         $this->async->setHeaders($apiRequest->getHeaders()); // Request headers override global headers
 
-        if ($request_method === self::METHOD_CONNECT) {
-            $this->async->connect($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_DELETE) {
-            $this->async->delete($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_GET) {
-            $this->async->get($apiRequest->getPath(), $apiRequest->getData());
-        } else if ($request_method === self::METHOD_HEAD) {
-            $this->async->head($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_OPTIONS) {
-            $this->async->options($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_PATCH) {
-            $this->async->patch($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_POST) {
-            $this->async->post($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_PUT) {
-            $this->async->put($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_TRACE) {
-            $this->async->trace($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else {
-            throw new ApiException('Unable to add request(' . $apiRequest->getId() . '): Invalid request method (' . $request_method . ')');
+        try {
+
+            if ($request_method === self::METHOD_CONNECT) {
+                $this->async->connect($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_DELETE) {
+                $this->async->delete($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_GET) {
+                $this->async->get($apiRequest->getPath(), $apiRequest->getData());
+            } else if ($request_method === self::METHOD_HEAD) {
+                $this->async->head($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_OPTIONS) {
+                $this->async->options($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_PATCH) {
+                $this->async->patch($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_POST) {
+                $this->async->post($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_PUT) {
+                $this->async->put($apiRequest->getPath(), $apiRequest->getData(), true);
+            } else if ($request_method === self::METHOD_TRACE) {
+                $this->async->trace($apiRequest->getPath(), $apiRequest->getData(), true);
+            }
+
+        } catch (ClientException $e) {
+            throw new ApiException('Unable to add request (' . $apiRequest->getId() . '): ' . $e->getMessage(), 0, $e);
         }
 
         $this->request_ids[] = $apiRequest->getId();
@@ -188,7 +232,14 @@ trait InteractsWithApi
             return $this;
         }
 
-        $this->async->execute();
+        try {
+            $this->async->execute();
+        } catch (ClientException $e) {
+            $this->async->close();
+            $this->async = null;
+            $this->request_ids = [];
+            throw new ApiException('Unable to execute: ' . $e->getMessage(), 0, $e);
+        }
 
         foreach ($this->request_ids as $id) {
 
@@ -201,7 +252,7 @@ trait InteractsWithApi
             $this->responses[$id] = [
                 'status' => $this->async->getStatusCode(),
                 'headers' => $this->async->getHeaders(),
-                'body' => $this->async->getBody(true)
+                'body' => $this->decodeBody($this->async->getBody())
             ];
 
         }
@@ -212,6 +263,27 @@ trait InteractsWithApi
         $this->request_ids = [];
 
         return $this;
+
+    }
+
+    /**
+     * Decode a JSON response body.
+     *
+     * Returns null if the body is not a JSON object or array.
+     *
+     * @param mixed $body
+     * @return array|null
+     */
+    private function decodeBody(mixed $body): ?array
+    {
+
+        if (!is_string($body) || $body === '') {
+            return null;
+        }
+
+        $decoded = json_decode($body, true);
+
+        return is_array($decoded) ? $decoded : null;
 
     }
 

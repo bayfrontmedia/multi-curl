@@ -121,6 +121,7 @@ class Async extends ClientParent
      * The response methods will only return results after the execute() method has been called.
      *
      * @return self
+     * @throws ClientException
      */
     public function execute(): self
     {
@@ -134,10 +135,31 @@ class Async extends ClientParent
 
         do {
 
-            curl_multi_exec($this->mh, $running);
-            curl_multi_select($this->mh);
+            $status = curl_multi_exec($this->mh, $running);
 
-        } while ($running > 0);
+            if ($status !== CURLM_OK || $running === 0) {
+                break;
+            }
+
+            // Wait for activity on any connection
+
+            if (curl_multi_select($this->mh, 1.0) === -1) {
+                usleep(1000); // Avoid busy looping if select fails
+            }
+
+        } while (true);
+
+        if ($status !== CURLM_OK) {
+
+            foreach ($this->handles as $handle) {
+                curl_multi_remove_handle($this->mh, $handle);
+            }
+
+            $this->reset();
+
+            throw new ClientException('Unable to execute: ' . curl_multi_strerror($status));
+
+        }
 
         foreach ($this->handles as $id => $handle) {
 
