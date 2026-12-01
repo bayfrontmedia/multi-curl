@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated minimum PHP requirement to `^8.5`.
+- `reset()` now restores the default options for every handle instead of clearing them.
+
+### Fixed
+
+- Fixed bug where response headers were included in the body of subsequent requests made with the same instance.
+- Fixed bug where response headers from a previous request were merged into the headers of the next response.
+
+### Security
+
+- Fixed bug where cURL options (including the request method and headers such as `Authorization`) from a previous
+  request were reused by subsequent requests made with the same `Client` or `Async` instance.
 
 ## [3.1.1] - 2026.01.22
 

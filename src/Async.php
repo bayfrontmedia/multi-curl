@@ -57,6 +57,8 @@ class Async extends ClientParent
 
             $this->handles = [];
 
+            $this->requests = [];
+
             curl_multi_close($this->mh);
 
             $this->has_closed = true;
@@ -125,7 +127,7 @@ class Async extends ClientParent
 
         foreach ($this->handles as $id => $handle) {
 
-            $this->curlSetOpt($id, $handle);
+            $this->curlPrepareHandle($id, $handle);
             curl_multi_add_handle($this->mh, $handle);
 
         }

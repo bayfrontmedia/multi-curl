@@ -50,7 +50,7 @@ class Client extends ClientParent
 
         $handle = $this->handles[self::DEFAULT_HANDLE];
 
-        $this->curlSetOpt($id, $handle);
+        $this->curlPrepareHandle($id, $handle);
 
         // cURL response
 
@@ -98,6 +98,8 @@ class Client extends ClientParent
             //curl_close($this->handles[self::DEFAULT_HANDLE]);
 
             $this->handles = [];
+
+            $this->requests = [];
 
             $this->has_closed = true;
 

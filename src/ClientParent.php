@@ -168,14 +168,47 @@ class ClientParent
     }
 
     /**
-     * Resets all request settings.
+     * Resets all request settings to their defaults.
      *
      * @return self
      */
     public function reset(): self
     {
+
         $this->requests = [];
+
+        // Re-apply default options to every existing handle
+
+        $current_handle = $this->current_handle ?? null;
+
+        foreach (array_keys($this->handles) as $id) {
+            $this->current_handle = $id;
+            $this->setDefaultOptions();
+        }
+
+        if ($current_handle !== null) {
+            $this->current_handle = $current_handle;
+        }
+
         return $this;
+
+    }
+
+    /**
+     * Prepares a cURL handle for execution.
+     *
+     * Clears any options left on the handle by a previous request,
+     * clears the previous response, and applies the current request settings.
+     *
+     * @param string $id
+     * @param $handle
+     * @return void
+     */
+    protected function curlPrepareHandle(string $id, $handle): void
+    {
+        curl_reset($handle);
+        unset($this->responses[$id]);
+        $this->curlSetOpt($id, $handle);
     }
 
     /*
