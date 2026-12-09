@@ -3,6 +3,7 @@
 namespace Bayfront\MultiCurl;
 
 use Bayfront\MimeTypes\MimeType;
+use CurlHandle;
 
 class Client extends ClientParent
 {
@@ -25,7 +26,7 @@ class Client extends ClientParent
          * Essentially mimicking Async create() method
          */
 
-        /** @var \CurlHandle $handle */
+        /** @var CurlHandle $handle */
         $handle = curl_init();
 
         $this->handles[self::DEFAULT_HANDLE] = $handle;

@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpPluralMixedCanBeReplacedWithArrayInspection */
 
 namespace Bayfront\MultiCurl;
 
@@ -79,7 +79,7 @@ class ClientParent
      * @param CurlHandle $handle
      * @return void
      */
-    protected function curlSetOpt(string $id, $handle): void
+    protected function curlSetOpt(string $id, CurlHandle $handle): void
     {
 
         if (isset($this->requests[$id]['options'])) {
@@ -107,10 +107,10 @@ class ClientParent
      *
      * @param string $id
      * @param CurlHandle $handle
-     * @param string|bool|null $response
+     * @param bool|string|null $response
      * @return void
      */
-    protected function curlProcessResponse(string $id, $handle, $response): void
+    protected function curlProcessResponse(string $id, CurlHandle $handle, bool|string|null $response): void
     {
 
         $response = (string)$response; // A failed request returns false or null
@@ -149,7 +149,7 @@ class ClientParent
      * @param string $id
      * @param CurlHandle $handle
      */
-    protected function curlSetResponseInfo(string $id, $handle): void
+    protected function curlSetResponseInfo(string $id, CurlHandle $handle): void
     {
 
         $this->responses[$id]['error_number'] = curl_errno($handle);
@@ -165,7 +165,7 @@ class ClientParent
      * @return CurlHandle
      * @throws ClientException
      */
-    public function getHandle()
+    public function getHandle(): CurlHandle
     {
         if (!isset($this->handles[$this->current_handle])) {
             throw new ClientException('Unable to get handle: handle does not exist');
@@ -211,7 +211,7 @@ class ClientParent
      * @param CurlHandle $handle
      * @return void
      */
-    protected function curlPrepareHandle(string $id, $handle): void
+    protected function curlPrepareHandle(string $id, CurlHandle $handle): void
     {
         curl_reset($handle);
         unset($this->responses[$id]);
