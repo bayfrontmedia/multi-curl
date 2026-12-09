@@ -4,7 +4,7 @@
 
 ### Single HTTP request
 
-```
+```php
 use Bayfront\MultiCurl\Client;
 
 $client = new Client();
@@ -12,7 +12,7 @@ $client = new Client();
 
 A base URL can be set so that future request-related methods do not have to specify the full endpoint. For example:
 
-```
+```php
 use Bayfront\MultiCurl\Client;
 
 $client = new Client('https://jsonplaceholder.typicode.com');
@@ -26,9 +26,10 @@ The cURL handle will be created automatically and be ready to use.
 
 ### Asynchronous HTTP requests
 
-Multiple HTTP requests can be made simultaneously instead of one after the other, thereby limiting the completion time to the duration of the single slowest request instead of the sum of all requests combined.
+Multiple HTTP requests can be made simultaneously instead of one after the other, 
+thereby limiting the completion time to the duration of the single slowest request instead of the sum of all requests combined.
 
-```
+```php
 use Bayfront\MultiCurl\Async;
 
 $async = new Async();
@@ -36,7 +37,7 @@ $async = new Async();
 
 A base URL can be set so that future request-related methods do not have to specify the full endpoint. For example:
 
-```
+```php
 use Bayfront\MultiCurl\Async;
 use Bayfront\MultiCurl\Exceptions\ClientException;
 
@@ -151,7 +152,7 @@ cURL handles must be created before they can be used.
 
 **Example:**
 
-```
+```php
 use Bayfront\MultiCurl\Async;
 
 $async = new Async('https://jsonplaceholder.typicode.com');
@@ -192,7 +193,7 @@ A `Bayfront\MultiCurl\Exceptions\ClientException` exception will be thrown if th
 
 **Example:**
 
-```
+```php
 use Bayfront\MultiCurl\Async;
 use Bayfront\MultiCurl\Exceptions\ClientException;
 
@@ -229,6 +230,9 @@ $async->execute();
 Execute the given cURL session.
 
 The response methods will only return results after the `execute()` method has been called.
+
+If the cURL multi handle returns an error, any request which has not completed is marked as an error,
+and the error message can be retrieved using [getErrorMessage()](#geterrormessage).
 
 **Parameters:**
 
@@ -270,7 +274,10 @@ A `Bayfront\MultiCurl\Exceptions\ClientException` exception will be thrown if th
 
 **Description:**
 
-Resets all request settings.
+Resets all request settings to their defaults.
+
+Request settings (options and headers) only apply to the next request,
+and are reset automatically after each request is executed.
 
 **Parameters:**
 
@@ -316,7 +323,7 @@ Sets an array of options for the cURL session.
 
 **Example:**
 
-```
+```php
 $client->setOptions([
     CURLOPT_HEADER => false
 ]);
@@ -340,7 +347,7 @@ Sets an array of headers for the cURL session.
 
 **Example:**
 
-```
+```php
 $client->setHeaders([
     'Content-Type' => 'application/json; charset=UTF-8'
 ]);
@@ -372,10 +379,14 @@ Sets token authorization header using a given token.
 
 Initiates file download in the browser.
 
+The file is streamed to the output as it is received, so it is never held in memory in its entirety.
+
+The filename is taken from the path of the final URL (after any redirects), with any unsafe characters removed.
+
 **Parameters:**
 
 - `$url` (string)
-- `$memory_limit = 128` (int): Memory limit (in MB)
+- `$memory_limit = 128` (int): **Deprecated**. This parameter is no longer used, and the PHP `memory_limit` setting is not changed.
 
 **Returns:**
 
@@ -383,7 +394,7 @@ Initiates file download in the browser.
 
 **Example:**
 
-```
+```php
 $client = new Client();
 $client->download('https://www.example.com/image.jpg');
 ```
@@ -407,7 +418,7 @@ Executes `GET` request, including optional data sent as query parameters.
 
 **Example:**
 
-```
+```php
 $client = new Client('https://jsonplaceholder.typicode.com');
 $response = $client->get('posts/1');
 ```
@@ -574,7 +585,7 @@ Returns array of headers from the previous request.
 
 **Example:**
 
-```
+```php
 $client = new Client('https://jsonplaceholder.typicode.com');
 $response = $client->get('posts/1');
 
@@ -600,7 +611,7 @@ Returns single header value from the previous request, with optional default val
 
 **Example:**
 
-```
+```php
 $client = new Client('https://jsonplaceholder.typicode.com');
 $response = $client->get('posts/1');
 
@@ -626,7 +637,7 @@ Returns body of the previous request, with optional default value if not existin
 
 **Example:**
 
-```
+```php
 $client = new Client('https://jsonplaceholder.typicode.com');
 $response = $client->get('posts/1');
 
@@ -651,7 +662,7 @@ Returns error number of the previous request, or zero if no error exists.
 
 **Example:**
 
-```
+```php
 $client = new Client('https://jsonplaceholder.typicode.com');
 $response = $client->get('posts/1');
 
@@ -665,6 +676,9 @@ echo $response->getErrorNumber();
 **Description:**
 
 Is previous request an error.
+
+This refers to a cURL error, such as being unable to connect, and not to the HTTP status code of the response.
+Errors are reported for requests made with both the `Client` and `Async` classes.
 
 **Parameters:**
 

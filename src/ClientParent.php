@@ -1,14 +1,15 @@
-<?php
+<?php /** @noinspection PhpPluralMixedCanBeReplacedWithArrayInspection */
 
 namespace Bayfront\MultiCurl;
 
 use Bayfront\ArrayHelpers\Arr;
 use Bayfront\MultiCurl\Exceptions\ClientException;
+use CurlHandle;
 
 class ClientParent
 {
 
-    private const MULTI_CURL_VERSION = '3.0.1';
+    private const MULTI_CURL_VERSION = '3.2.0';
 
     private string $base_url;
 
@@ -37,10 +38,12 @@ class ClientParent
      * See: https://www.php.net/manual/en/language.types.declarations.php
      */
 
+    /** @var string */
     protected mixed $current_handle;
 
     // cURL handles
 
+    /** @var array<string, CurlHandle> */
     protected array $handles = [];
 
     /*
@@ -52,6 +55,7 @@ class ClientParent
      * url
      */
 
+    /** @var array<string, array{headers?: array<string, string>, options?: array<int, mixed>, request_method?: string, url?: string}> */
     protected array $requests = [];
 
     /*
@@ -65,16 +69,17 @@ class ClientParent
      * http_status_code
      */
 
+    /** @var array<string, array{response_headers?: array<string, string>, body?: string|bool|null, error?: bool, error_message?: string, error_number?: int, http_status_code?: int}> */
     protected array $responses = [];
 
     /**
      * Sets options during execute().
      *
      * @param string $id
-     * @param $handle
+     * @param CurlHandle $handle
      * @return void
      */
-    protected function curlSetOpt(string $id, $handle): void
+    protected function curlSetOpt(string $id, CurlHandle $handle): void
     {
 
         if (isset($this->requests[$id]['options'])) {
@@ -101,16 +106,18 @@ class ClientParent
      * Extracts headers and body from a response which contains headers.
      *
      * @param string $id
-     * @param $handle
-     * @param $response
+     * @param CurlHandle $handle
+     * @param bool|string|null $response
      * @return void
      */
-    protected function curlProcessResponse(string $id, $handle, $response): void
+    protected function curlProcessResponse(string $id, CurlHandle $handle, bool|string|null $response): void
     {
+
+        $response = (string)$response; // A failed request returns false or null
 
         // Get headers
 
-        $header_size = curl_getinfo($handle, CURLINFO_HEADER_SIZE);
+        $header_size = (int)curl_getinfo($handle, CURLINFO_HEADER_SIZE);
 
         $headers = explode("\n", substr($response, 0, $header_size));
 
@@ -140,9 +147,9 @@ class ClientParent
      * Saves information from a cURL response.
      *
      * @param string $id
-     * @param $handle
+     * @param CurlHandle $handle
      */
-    protected function curlSetResponseInfo(string $id, $handle): void
+    protected function curlSetResponseInfo(string $id, CurlHandle $handle): void
     {
 
         $this->responses[$id]['error_number'] = curl_errno($handle);
@@ -155,7 +162,7 @@ class ClientParent
     /**
      * Returns the cURL handle.
      *
-     * @returns resource
+     * @return CurlHandle
      * @throws ClientException
      */
     public function getHandle()
@@ -168,14 +175,47 @@ class ClientParent
     }
 
     /**
-     * Resets all request settings.
+     * Resets all request settings to their defaults.
      *
-     * @return self
+     * @return static
      */
     public function reset(): self
     {
+
         $this->requests = [];
+
+        // Re-apply default options to every existing handle
+
+        $current_handle = $this->current_handle ?? null;
+
+        foreach (array_keys($this->handles) as $id) {
+            $this->current_handle = $id;
+            $this->setDefaultOptions();
+        }
+
+        if ($current_handle !== null) {
+            $this->current_handle = $current_handle;
+        }
+
         return $this;
+
+    }
+
+    /**
+     * Prepares a cURL handle for execution.
+     *
+     * Clears any options left on the handle by a previous request,
+     * clears the previous response, and applies the current request settings.
+     *
+     * @param string $id
+     * @param CurlHandle $handle
+     * @return void
+     */
+    protected function curlPrepareHandle(string $id, CurlHandle $handle): void
+    {
+        curl_reset($handle);
+        unset($this->responses[$id]);
+        $this->curlSetOpt($id, $handle);
     }
 
     /*
@@ -202,13 +242,31 @@ class ClientParent
             CURLOPT_USERAGENT => 'multi-curl/' . self::MULTI_CURL_VERSION . ' +https://github.com/bayfrontmedia/multi-curl'
         ]);
 
+        // Limit requests (including redirects) to the HTTP and HTTPS protocols
+
+        if (defined('CURLOPT_PROTOCOLS_STR') && defined('CURLOPT_REDIR_PROTOCOLS_STR')) { // PHP 8.3+ and libcurl 7.85+
+
+            $this->setOptions([
+                CURLOPT_PROTOCOLS_STR => 'http,https',
+                CURLOPT_REDIR_PROTOCOLS_STR => 'http,https'
+            ]);
+
+        } else {
+
+            $this->setOptions([
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS
+            ]);
+
+        }
+
     }
 
     /**
      * Sets an array of options for the cURL session.
      *
-     * @param array $options
-     * @return self
+     * @param array<int, mixed> $options
+     * @return static
      */
     public function setOptions(array $options): self
     {
@@ -224,8 +282,8 @@ class ClientParent
     /**
      * Sets an array of headers for the cURL session.
      *
-     * @param array $headers
-     * @return self
+     * @param array<string, string> $headers
+     * @return static
      */
     public function setHeaders(array $headers): self
     {
@@ -242,7 +300,7 @@ class ClientParent
      * Sets token authorization header for the cURL session using a given token.
      *
      * @param string $token
-     * @return self
+     * @return static
      */
     public function setToken(string $token): self
     {
@@ -283,9 +341,9 @@ class ClientParent
      *
      * @param string $request_method
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode
-     * @return self
+     * @return static
      */
     private function createRequest(string $request_method, string $url, array $data, bool $json_encode): self
     {
@@ -336,9 +394,14 @@ class ClientParent
 
             case self::METHOD_HEAD:
 
+                /*
+                 * CURLOPT_NOBODY must be used for HEAD requests.
+                 * Using CURLOPT_CUSTOMREQUEST causes cURL to wait for a body which is never sent.
+                 */
+
                 $this->setOptions([
                     CURLOPT_URL => $url,
-                    CURLOPT_CUSTOMREQUEST => self::METHOD_HEAD
+                    CURLOPT_NOBODY => true
                 ]);
 
                 break;
@@ -402,8 +465,8 @@ class ClientParent
      * Creates a GET request, including optional data sent as query parameters.
      *
      * @param string $url
-     * @param array $data
-     * @return self
+     * @param array<mixed> $data
+     * @return static
      */
     public function get(string $url, array $data = []): self
     {
@@ -435,10 +498,10 @@ class ClientParent
      * Creates a CONNECT request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function connect(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -449,10 +512,10 @@ class ClientParent
      * Creates a DELETE request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function delete(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -463,10 +526,10 @@ class ClientParent
      * Creates a HEAD request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function head(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -477,10 +540,10 @@ class ClientParent
      * Creates an OPTIONS request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function options(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -491,10 +554,10 @@ class ClientParent
      * Creates a PATCH request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function patch(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -505,10 +568,10 @@ class ClientParent
      * Creates a POST request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function post(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -519,10 +582,10 @@ class ClientParent
      * Creates a PUT request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function put(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -533,10 +596,10 @@ class ClientParent
      * Creates a TRACE request, including optional data.
      *
      * @param string $url
-     * @param array $data
+     * @param array<mixed> $data
      * @param bool $json_encode (json_encode the $data array and set the Content-Type header as application/json, if
      *     not already defined)
-     * @return self
+     * @return static
      */
     public function trace(string $url, array $data = [], bool $json_encode = false): self
     {
@@ -552,7 +615,7 @@ class ClientParent
     /**
      * Returns array of headers from the previous request.
      *
-     * @return array
+     * @return array<string, string>
      */
     public function getHeaders(): array
     {
@@ -595,7 +658,7 @@ class ClientParent
         if (isset($this->responses[$this->current_handle]['body'])) {
 
             if (true === $json_decode) {
-                return json_decode($this->responses[$this->current_handle]['body'], true);
+                return json_decode((string)$this->responses[$this->current_handle]['body'], true);
             }
 
             return $this->responses[$this->current_handle]['body'];
@@ -673,7 +736,7 @@ class ClientParent
     /**
      * Returns array of information about the previous request, a single option constant, or null if not existing.
      *
-     * @param mixed|null $opt (Optional option constant)
+     * @param int|null $opt (Optional option constant)
      *
      * See: https://www.php.net/manual/en/function.curl-getinfo.php#refsect1-function.curl-getinfo-parameters
      *

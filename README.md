@@ -6,6 +6,7 @@ A simple HTTP client to make single or asynchronous requests utilizing the cURL 
 - [Author](#author)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Tests](#tests)
 - [Documentation](#documentation)
 
 ## License
@@ -21,14 +22,22 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ## Requirements
 
-- PHP `^8.2` (Tested up to `8.4`)
+- PHP `^8.2` (Tested up to `8.5`)
 - cURL PHP extension
 - JSON PHP extension
 
 ## Installation
 
-```
+```shell
 composer require bayfrontmedia/multi-curl
+```
+
+## Tests
+
+```shell
+composer install
+composer test
+composer analyse
 ```
 
 ## Documentation

@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpPluralMixedCanBeReplacedWithArrayInspection */
 
 namespace Bayfront\MultiCurl\Api;
 
@@ -34,12 +34,13 @@ trait InteractsWithApi
         return self::$base_url;
     }
 
+    /** @var array<string, string> */
     private static array $authentication_headers = [];
 
     /**
      * Set authentication headers.
      *
-     * @param array $headers
+     * @param array<string, string> $headers
      * @return $this
      */
     public function setAuthenticationHeaders(array $headers): static
@@ -51,11 +52,34 @@ trait InteractsWithApi
     /**
      * Get authentication headers.
      *
-     * @return array
+     * @return array<string, string>
      */
     public function getAuthenticationHeaders(): array
     {
         return self::$authentication_headers;
+    }
+
+    /**
+     * Remove authentication headers.
+     *
+     * @param array<string> $header_keys (Array of keys to remove. If empty, all authentication headers are removed.)
+     * @return $this
+     */
+    public function forgetAuthenticationHeaders(array $header_keys = []): static
+    {
+
+        if (empty($header_keys)) {
+            self::$authentication_headers = [];
+        } else {
+
+            foreach ($header_keys as $key) {
+                unset(self::$authentication_headers[$key]);
+            }
+
+        }
+
+        return $this;
+
     }
 
     public const METHOD_CONNECT = 'CONNECT';
@@ -68,18 +92,19 @@ trait InteractsWithApi
     public const  METHOD_PUT = 'PUT';
     public const  METHOD_TRACE = 'TRACE';
 
+    /** @var array<string, array<string, string>> */
     private static array $headers = [];
 
     /**
      * Set headers for every request.
      *
      * @param string $method (Valid METHOD_* constant)
-     * @param array $headers
+     * @param array<string, string> $headers
      * @return $this
      */
     public function setHeaders(string $method, array $headers): static
     {
-        self::$headers[$method] = array_merge(Arr::get(self::$headers, $method, []), $headers);
+        self::$headers[$method] = array_merge($this->getHeaders($method), $headers);
         return $this;
     }
 
@@ -87,27 +112,43 @@ trait InteractsWithApi
      * Remove headers for every request.
      *
      * @param string $method (Valid METHOD_* constant)
-     * @param array $header_keys (Array of keys to remove)
+     * @param array<string> $header_keys (Array of keys to remove)
      * @return $this
      */
     public function forgetHeaders(string $method, array $header_keys): static
     {
-        Arr::forget(self::$headers[$method], $header_keys);
+
+        foreach ($header_keys as $key) {
+            unset(self::$headers[$method][$key]);
+        }
+
         return $this;
+
     }
 
     /**
      * Get headers for every request.
      *
      * @param string $method (Valid METHOD_* constant)
-     * @return array
+     * @return array<string, string>
      */
     public function getHeaders(string $method): array
     {
-        return Arr::get(self::$headers, $method, []);
+
+        $headers = Arr::get(self::$headers, $method, []);
+
+        if (!is_array($headers)) {
+            return [];
+        }
+
+        /** @var array<string, string> $headers */
+        return $headers;
+
     }
 
     private ?Async $async = null;
+
+    /** @var array<string> */
     private array $request_ids = [];
 
     /**
@@ -119,6 +160,22 @@ trait InteractsWithApi
      */
     public function addRequest(ApiRequest $apiRequest): static
     {
+
+        // Validate the request method before creating the handle
+
+        if (!in_array($apiRequest->getMethod(), [
+            self::METHOD_CONNECT,
+            self::METHOD_DELETE,
+            self::METHOD_GET,
+            self::METHOD_HEAD,
+            self::METHOD_OPTIONS,
+            self::METHOD_PATCH,
+            self::METHOD_POST,
+            self::METHOD_PUT,
+            self::METHOD_TRACE
+        ], true)) {
+            throw new ApiException('Unable to add request (' . $apiRequest->getId() . '): Invalid request method (' . $apiRequest->getMethod() . ')');
+        }
 
         if ($this->async === null) {
             $this->responses = []; // Reset
@@ -159,10 +216,8 @@ trait InteractsWithApi
             $this->async->post($apiRequest->getPath(), $apiRequest->getData(), true);
         } else if ($request_method === self::METHOD_PUT) {
             $this->async->put($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else if ($request_method === self::METHOD_TRACE) {
+        } else { // METHOD_TRACE (request method is validated above)
             $this->async->trace($apiRequest->getPath(), $apiRequest->getData(), true);
-        } else {
-            throw new ApiException('Unable to add request(' . $apiRequest->getId() . '): Invalid request method (' . $request_method . ')');
         }
 
         $this->request_ids[] = $apiRequest->getId();
@@ -171,6 +226,7 @@ trait InteractsWithApi
 
     }
 
+    /** @var array<string, array{status: int, headers: array<string, string>, body: array<mixed>|null}> */
     private array $responses = [];
 
     /**
@@ -198,10 +254,22 @@ trait InteractsWithApi
                 throw new ApiException('Unable to execute: Invalid ID(s)');
             }
 
+            /*
+             * Decode the JSON body.
+             * The body is null if it is empty or is not a JSON object or array.
+             *
+             * This is done here rather than in a separate method,
+             * so the trait does not add a method which could conflict with the class using it.
+             */
+
+            $body = $this->async->getBody();
+
+            $body = is_string($body) && $body !== '' ? json_decode($body, true) : null;
+
             $this->responses[$id] = [
                 'status' => $this->async->getStatusCode(),
                 'headers' => $this->async->getHeaders(),
-                'body' => $this->async->getBody(true)
+                'body' => is_array($body) ? $body : null
             ];
 
         }
@@ -229,7 +297,7 @@ trait InteractsWithApi
             throw new ApiException('Unable to get response (' . $id . '): Invalid ID');
         }
 
-        return new ApiResponse(Arr::get($this->responses[$id], 'status', 0), Arr::get($this->responses[$id], 'headers', []), Arr::get($this->responses[$id], 'body'));
+        return new ApiResponse($this->responses[$id]['status'], $this->responses[$id]['headers'], $this->responses[$id]['body']);
 
     }
 

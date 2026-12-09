@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpPluralMixedCanBeReplacedWithArrayInspection */
 
 namespace Bayfront\MultiCurl\Api;
 
@@ -8,7 +8,9 @@ class ApiRequest
     private string $id;
     private string $method;
     private string $path;
+    /** @var array<mixed> */
     private array $data;
+    /** @var array<string, string> */
     private array $headers;
     private bool $requires_authentication;
 
@@ -16,8 +18,8 @@ class ApiRequest
      * @param string $id
      * @param string $method
      * @param string $path
-     * @param array $data
-     * @param array $headers
+     * @param array<mixed> $data
+     * @param array<string, string> $headers
      * @param bool $requires_authentication
      */
     public function __construct(string $id, string $method, string $path, array $data = [], array $headers = [], bool $requires_authentication = false)
@@ -63,7 +65,7 @@ class ApiRequest
     /**
      * Get request data.
      *
-     * @return array
+     * @return array<mixed>
      */
     public function getData(): array
     {
@@ -73,7 +75,7 @@ class ApiRequest
     /**
      * Get request headers.
      *
-     * @return array
+     * @return array<string, string>
      */
     public function getHeaders(): array
     {
