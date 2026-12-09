@@ -2,6 +2,10 @@
 
 The `Bayfront\MultiCurl\Api\InteractsWithApi` trait can be used to simplify making asynchronous requests to an API.
 
+**NOTE:** The base URL, authentication headers and headers are shared by all instances of the class using the trait.
+In long-running processes, use [forgetAuthenticationHeaders](#forgetauthenticationheaders) to remove
+authentication headers once they are no longer needed.
+
 Example:
 
 ```php
@@ -62,6 +66,7 @@ Public methods include:
 - [getBaseUrl](#getbaseurl)
 - [setAuthenticationHeaders](#setauthenticationheaders)
 - [getAuthenticationHeaders](#getauthenticationheaders)
+- [forgetAuthenticationHeaders](#forgetauthenticationheaders)
 - [setHeaders](#setheaders)
 - [getHeaders](#getheaders)
 - [forgetHeaders](#forgetheaders)
@@ -125,6 +130,20 @@ Get authentication headers.
 
 - (array)
 
+## forgetAuthenticationHeaders
+
+**Description:**
+
+Remove authentication headers.
+
+**Parameters:**
+
+- `$header_keys = []` (array): Array of keys to remove. If empty, all authentication headers are removed.
+
+**Returns:**
+
+- `$this`
+
 ## setHeaders
 
 **Description:**
@@ -186,6 +205,8 @@ Get headers for every request.
 **Description:**
 
 Add API request.
+
+An `ApiException` is thrown if the request method is invalid.
 
 **Parameters:**
 

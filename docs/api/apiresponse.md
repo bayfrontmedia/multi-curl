@@ -5,8 +5,8 @@ The `Bayfront\MultiCurl\Api\ApiResponse` class is used to define the response of
 Its constructor requires:
 
 - `$status` (int)
-- `$headers = []` (array)
-- `$body = []` (array)
+- `$headers` (array)
+- `$body` (array|null)
 
 Public methods include:
 
@@ -48,10 +48,12 @@ Get response headers.
 
 Get response body.
 
+Returns `null` if the body is empty or is not a JSON object or array.
+
 **Parameters:**
 
 - (none)
 
 **Returns:**
 
-- (array)
+- (array|null)

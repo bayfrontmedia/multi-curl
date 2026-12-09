@@ -12,6 +12,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Fixed` for any bug fixes.
 - `Security` in case of vulnerabilities
 
+## [3.2.0] - 2026.12.08
+
+### Added
+
+- Added `forgetAuthenticationHeaders` method to `InteractsWithApi` trait.
+- Added tests and static analysis, which run on pull requests to `master`.
+- Tested up to PHP v8.5.
+
+### Changed
+
+- `reset()` now restores the default options instead of clearing them.
+- `download()` now streams the file to the output instead of loading it into memory.
+- `forgetHeaders()` in the `InteractsWithApi` trait now removes header keys containing a `.`.
+- Improved PHPDoc types.
+
+### Deprecated
+
+- Deprecated `$memory_limit` parameter of `download()`. It is no longer used.
+
+### Fixed
+
+- Fixed bug where response headers were included in the body of subsequent requests made with the same instance.
+- Fixed bug where response headers from a previous request were merged into the headers of the next response.
+- Fixed bug where `HEAD` requests could wait until timeout for a response body which is never sent.
+- Fixed busy loop in `Async::execute()` when waiting for activity fails, and infinite loop on a cURL multi error.
+- Fixed `TypeError` in `InteractsWithApi::forgetHeaders()` for a method with no headers.
+- Fixed `TypeError` in `InteractsWithApi::getResponse()` when the response body is valid JSON but not an object or
+  array. The body is now `null` in this case.
+- Fixed `InteractsWithApi::addRequest()` adding a request with an invalid request method, which was then executed.
+- Fixed `isError()`, `getErrorNumber()` and `getErrorMessage()` never returning errors for `Async` requests.
+- Fixed `download()` sending an empty or invalid `Content-Length` header, and using the query string and
+  redirecting URL in the filename.
+- Fixed deprecation notices from `curl_close()` in PHP 8.5.
+
+### Security
+
+- Fixed bug where cURL options (including the request method, data and headers such as `Authorization`) from a
+  previous request were reused by subsequent requests made with the same `Client` or `Async` instance.
+- Requests are now limited to the `http` and `https` protocols (including redirects) by default.
+- `download()` now sanitizes the filename in the `Content-Disposition` header.
+- `download()` no longer changes the PHP `memory_limit` setting.
+
 ## [3.1.1] - 2026.01.22
 
 ### Fixed

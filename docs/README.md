@@ -230,6 +230,9 @@ Execute the given cURL session.
 
 The response methods will only return results after the `execute()` method has been called.
 
+If the cURL multi handle returns an error, any request which has not completed is marked as an error,
+and the error message can be retrieved using [getErrorMessage()](#geterrormessage).
+
 **Parameters:**
 
 - None
@@ -270,7 +273,10 @@ A `Bayfront\MultiCurl\Exceptions\ClientException` exception will be thrown if th
 
 **Description:**
 
-Resets all request settings.
+Resets all request settings to their defaults.
+
+Request settings (options and headers) only apply to the next request,
+and are reset automatically after each request is executed.
 
 **Parameters:**
 
@@ -372,10 +378,14 @@ Sets token authorization header using a given token.
 
 Initiates file download in the browser.
 
+The file is streamed to the output as it is received, so it is never held in memory in its entirety.
+
+The filename is taken from the path of the final URL (after any redirects), with any unsafe characters removed.
+
 **Parameters:**
 
 - `$url` (string)
-- `$memory_limit = 128` (int): Memory limit (in MB)
+- `$memory_limit = 128` (int): **Deprecated**. This parameter is no longer used, and the PHP `memory_limit` setting is not changed.
 
 **Returns:**
 
@@ -665,6 +675,9 @@ echo $response->getErrorNumber();
 **Description:**
 
 Is previous request an error.
+
+This refers to a cURL error, such as being unable to connect, and not to the HTTP status code of the response.
+Errors are reported for requests made with both the `Client` and `Async` classes.
 
 **Parameters:**
 
