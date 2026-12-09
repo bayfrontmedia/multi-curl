@@ -165,7 +165,7 @@ class ClientParent
      * @return CurlHandle
      * @throws ClientException
      */
-    public function getHandle(): CurlHandle
+    public function getHandle()
     {
         if (!isset($this->handles[$this->current_handle])) {
             throw new ClientException('Unable to get handle: handle does not exist');

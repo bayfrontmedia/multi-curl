@@ -5,6 +5,23 @@ namespace Bayfront\MultiCurl\Tests;
 use Bayfront\MultiCurl\Client;
 use Closure;
 
+/**
+ * A subclass written against v3.1.1, which overrides getHandle() without a return type.
+ * This file fails to load if a native return type is added to getHandle().
+ */
+class ClientTestSubclass extends Client
+{
+
+    /**
+     * @return \CurlHandle
+     */
+    public function getHandle()
+    {
+        return parent::getHandle();
+    }
+
+}
+
 class ClientTest extends ServerTestCase
 {
 
@@ -257,6 +274,19 @@ class ClientTest extends ServerTestCase
     public function testGetHandle(): void
     {
         $this->assertInstanceOf(\CurlHandle::class, $this->client->getHandle());
+    }
+
+    public function testSubclassOverridingGetHandle(): void
+    {
+
+        $client = new ClientTestSubclass(static::$base_url);
+
+        $this->assertInstanceOf(\CurlHandle::class, $client->getHandle());
+
+        $client->get('echo');
+
+        $this->assertSame(200, $client->getStatusCode());
+
     }
 
     public function testClose(): void

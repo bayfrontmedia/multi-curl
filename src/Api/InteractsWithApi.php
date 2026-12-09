@@ -254,10 +254,22 @@ trait InteractsWithApi
                 throw new ApiException('Unable to execute: Invalid ID(s)');
             }
 
+            /*
+             * Decode the JSON body.
+             * The body is null if it is empty or is not a JSON object or array.
+             *
+             * This is done here rather than in a separate method,
+             * so the trait does not add a method which could conflict with the class using it.
+             */
+
+            $body = $this->async->getBody();
+
+            $body = is_string($body) && $body !== '' ? json_decode($body, true) : null;
+
             $this->responses[$id] = [
                 'status' => $this->async->getStatusCode(),
                 'headers' => $this->async->getHeaders(),
-                'body' => $this->decodeBody($this->async->getBody())
+                'body' => is_array($body) ? $body : null
             ];
 
         }
@@ -268,27 +280,6 @@ trait InteractsWithApi
         $this->request_ids = [];
 
         return $this;
-
-    }
-
-    /**
-     * Decode a JSON response body.
-     *
-     * Returns null if the body is not a JSON object or array.
-     *
-     * @param mixed $body
-     * @return array<mixed>|null
-     */
-    private function decodeBody(mixed $body): ?array
-    {
-
-        if (!is_string($body) || $body === '') {
-            return null;
-        }
-
-        $decoded = json_decode($body, true);
-
-        return is_array($decoded) ? $decoded : null;
 
     }
 
